@@ -1,0 +1,89 @@
+<template>
+  <div class="page">
+    <text class="title">打地鼠</text>
+    <text class="status">{{ status }}</text>
+    <div class="board">
+      <div class="hole" for="{{ holes }}" style="left: {{ $item.x }}px; top: {{ $item.y }}px; background-color: {{ $item.bg }};" @click="tap($idx)">
+        <text class="holeT">{{ $item.label }}</text>
+      </div>
+    </div>
+    <div class="btn back" @click="back"><text class="btnT">返回</text></div>
+    <div class="btn again" @click="restart"><text class="btnT">{{ playing ? '重开' : '开始' }}</text></div>
+  </div>
+</template>
+
+<style>
+.page { width: 212px; height: 520px; background-color: #0B0B18; position: relative; }
+.title { position: absolute; left: 0px; top: 30px; width: 212px; height: 36px; text-align: center; font-size: 26px; font-weight: bold; color: #FFFFFF; }
+.status { position: absolute; left: 0px; top: 70px; width: 212px; height: 26px; text-align: center; font-size: 16px; color: #FFD166; }
+.board { position: absolute; left: 11px; top: 110px; width: 190px; height: 190px; background-color: #1E2A1A; border-radius: 14px; }
+.hole { position: absolute; width: 54px; height: 54px; border-radius: 27px; align-items: center; justify-content: center; }
+.holeT { font-size: 26px; color: #FFFFFF; font-weight: bold; }
+.btn { position: absolute; width: 88px; height: 42px; border-radius: 21px; background-color: #2A2A4A; align-items: center; justify-content: center; }
+.back { left: 11px; top: 408px; }
+.again { left: 113px; top: 408px; background-color: #FF7A59; }
+.btnT { font-size: 17px; color: #FFFFFF; }
+</style>
+
+<script>
+import router from '@system.router'
+import vibrator from '@system.vibrator'
+
+export default {
+  data: { holes: [], status: '点开始，30秒打地鼠', mole: -1, score: 0, time: 30, playing: false, timer: null, tick: 0 },
+  onInit() { this.render() },
+  onDestroy() { this.stop() },
+  onHide() { this.stop() },
+  stop() { if (this.timer) { clearInterval(this.timer); this.timer = null } this.playing = false },
+  restart() {
+    this.stop()
+    this.score = 0; this.time = 30; this.tick = 0; this.playing = true
+    this.pop()
+    const self = this
+    this.timer = setInterval(() => {
+      self.tick++
+      if (self.tick % 4 === 0) {
+        self.time--
+        if (self.time <= 0) {
+          self.mole = -1
+          self.stop()
+          self.status = '时间到！打中 ' + self.score + ' 只'
+          self.render()
+          return
+        }
+      }
+      if (self.tick % 3 === 0) self.pop()
+      self.render()
+    }, 250)
+    this.render()
+  },
+  pop() {
+    let n = Math.floor(Math.random() * 9)
+    if (n === this.mole) n = (n + 1) % 9
+    this.mole = n
+  },
+  render() {
+    if (this.playing) this.status = '分数 ' + this.score + ' · 剩 ' + this.time + ' 秒'
+    this.holes = []
+    for (let i = 0; i < 9; i++) {
+      this.holes.push({
+        label: i === this.mole ? '鼠' : '',
+        bg: i === this.mole ? '#C96F2E' : '#2E4028',
+        x: 8 + (i % 3) * 62, y: 8 + Math.floor(i / 3) * 62
+      })
+    }
+  },
+  tap(i) {
+    if (!this.playing) return
+    if (i === this.mole) {
+      this.score++
+      try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+      this.pop()
+    } else {
+      this.score = Math.max(0, this.score - 1)
+    }
+    this.render()
+  },
+  back() { this.stop(); router.back() }
+}
+</script>

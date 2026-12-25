@@ -1,0 +1,89 @@
+<template>
+  <div class="page">
+    <text class="title">颜色记忆</text>
+    <text class="status">{{ status }}</text>
+    <div class="pad" for="{{ pads }}" style="left: {{ $item.x }}px; top: {{ $item.y }}px; background-color: {{ $item.bg }};" @click="tap($idx)"></div>
+    <div class="btn back" @click="back"><text class="btnT">返回</text></div>
+    <div class="btn again" @click="restart"><text class="btnT">{{ playing ? '重开' : '开始' }}</text></div>
+  </div>
+</template>
+
+<style>
+.page { width: 212px; height: 520px; background-color: #0B0B18; position: relative; }
+.title { position: absolute; left: 0px; top: 30px; width: 212px; height: 36px; text-align: center; font-size: 26px; font-weight: bold; color: #FFFFFF; }
+.status { position: absolute; left: 0px; top: 70px; width: 212px; height: 26px; text-align: center; font-size: 16px; color: #FFD166; }
+.pad { position: absolute; width: 84px; height: 84px; border-radius: 20px; }
+.btn { position: absolute; width: 88px; height: 42px; border-radius: 21px; background-color: #2A2A4A; align-items: center; justify-content: center; }
+.back { left: 11px; top: 408px; }
+.again { left: 113px; top: 408px; background-color: #FF7A59; }
+.btnT { font-size: 17px; color: #FFFFFF; }
+</style>
+
+<script>
+import router from '@system.router'
+import vibrator from '@system.vibrator'
+
+const DIM = ['#5A2A2A', '#2A5A34', '#2A3A6A', '#6A5A1E']
+const LIT = ['#FF5252', '#4ADE80', '#4FC3F7', '#FFD93D']
+
+export default {
+  data: { pads: [], status: '记住亮起的顺序', seq: [], input: 0, playing: false, showing: false, lit: -1, timers: [] },
+  onInit() { this.render() },
+  onDestroy() { this.clearTimers() },
+  onHide() { this.clearTimers() },
+  clearTimers() { this.timers.forEach(t => clearTimeout(t)); this.timers = [] },
+  render() {
+    this.pads = [0, 1, 2, 3].map(i => ({
+      bg: this.lit === i ? LIT[i] : DIM[i],
+      x: i % 2 === 0 ? 14 : 114,
+      y: 112 + Math.floor(i / 2) * 96
+    }))
+  },
+  restart() {
+    this.clearTimers()
+    this.seq = []
+    this.playing = true
+    this.nextRound()
+  },
+  nextRound() {
+    this.seq.push(Math.floor(Math.random() * 4))
+    this.input = 0
+    this.showing = true
+    this.status = '第 ' + this.seq.length + ' 关 · 看好顺序'
+    this.render()
+    const self = this
+    this.seq.forEach((p, i) => {
+      self.timers.push(setTimeout(() => {
+        self.lit = p; self.render()
+        try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+      }, 600 + i * 650))
+      self.timers.push(setTimeout(() => { self.lit = -1; self.render() }, 600 + i * 650 + 420))
+    })
+    this.timers.push(setTimeout(() => {
+      self.showing = false
+      self.status = '轮到你，按顺序点'
+    }, 600 + this.seq.length * 650))
+  },
+  tap(i) {
+    if (!this.playing || this.showing) return
+    this.lit = i; this.render()
+    const self = this
+    this.timers.push(setTimeout(() => { self.lit = -1; self.render() }, 220))
+    try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+    if (i !== this.seq[this.input]) {
+      this.playing = false
+      this.status = '错啦！你到了第 ' + this.seq.length + ' 关'
+      try { vibrator.vibrate({ mode: 'long' }) } catch (e) {}
+      return
+    }
+    this.input++
+    if (this.input === this.seq.length) {
+      this.status = '答对啦，下一关'
+      this.timers.push(setTimeout(() => self.nextRound(), 700))
+    } else {
+      this.status = '对了 ' + this.input + ' / ' + this.seq.length
+    }
+  },
+  back() { this.clearTimers(); router.back() }
+}
+</script>

@@ -1,0 +1,96 @@
+<template>
+  <div class="page">
+    <text class="title">贪吃蛇</text>
+    <text class="status">{{ status }}</text>
+    <div class="board">
+      <div class="seg" for="{{ segs }}" style="left: {{ $item.x }}px; top: {{ $item.y }}px; background-color: {{ $item.c }};"></div>
+    </div>
+    <div class="dir dirUp" @click="turn(0)"><text class="dirT">↑</text></div>
+    <div class="dir dirLeft" @click="turn(1)"><text class="dirT">←</text></div>
+    <div class="dir dirRight" @click="turn(2)"><text class="dirT">→</text></div>
+    <div class="dir dirDown" @click="turn(3)"><text class="dirT">↓</text></div>
+    <div class="btn back" @click="back"><text class="btnT">返回</text></div>
+    <div class="btn again" @click="restart"><text class="btnT">重开</text></div>
+  </div>
+</template>
+
+<style>
+.page { width: 212px; height: 520px; background-color: #0B0B18; position: relative; }
+.title { position: absolute; left: 0px; top: 30px; width: 212px; height: 36px; text-align: center; font-size: 26px; font-weight: bold; color: #FFFFFF; }
+.status { position: absolute; left: 0px; top: 70px; width: 212px; height: 26px; text-align: center; font-size: 16px; color: #FFD166; }
+.board { position: absolute; left: 16px; top: 100px; width: 180px; height: 198px; background-color: #12241A; border-radius: 12px; }
+.seg { position: absolute; width: 16px; height: 16px; border-radius: 5px; }
+.dir { position: absolute; width: 54px; height: 42px; border-radius: 14px; background-color: #2A2A4A; align-items: center; justify-content: center; }
+.dirUp { left: 79px; top: 308px; }
+.dirLeft { left: 17px; top: 356px; }
+.dirRight { left: 141px; top: 356px; }
+.dirDown { left: 79px; top: 356px; }
+.dirT { font-size: 22px; color: #FFFFFF; }
+.btn { position: absolute; width: 88px; height: 42px; border-radius: 21px; background-color: #2A2A4A; align-items: center; justify-content: center; }
+.back { left: 11px; top: 408px; }
+.again { left: 113px; top: 408px; background-color: #FF7A59; }
+.btnT { font-size: 17px; color: #FFFFFF; }
+</style>
+
+<script>
+import router from '@system.router'
+import vibrator from '@system.vibrator'
+
+const W = 10, H = 11, CELL = 18
+const DIRS = [[0, -1], [-1, 0], [1, 0], [0, 1]]
+
+export default {
+  data: { segs: [], status: '', snake: [], food: null, dir: 2, nextDir: 2, timer: null, alive: false, score: 0 },
+  onInit() { this.restart() },
+  onDestroy() { this.stop() },
+  onHide() { this.stop() },
+  stop() { if (this.timer) { clearInterval(this.timer); this.timer = null } },
+  restart() {
+    this.stop()
+    this.snake = [[4, 5], [3, 5], [2, 5]]
+    this.dir = 2; this.nextDir = 2; this.score = 0; this.alive = true
+    this.putFood(); this.render('吃红果长大 · 分数 0')
+    const self = this
+    this.timer = setInterval(() => self.step(), 360)
+  },
+  putFood() {
+    while (true) {
+      const f = [Math.floor(Math.random() * W), Math.floor(Math.random() * H)]
+      if (!this.snake.some(s => s[0] === f[0] && s[1] === f[1])) { this.food = f; return }
+    }
+  },
+  render(msg) {
+    this.status = msg
+    const list = this.snake.map((s, i) => ({ x: s[0] * CELL + 1, y: s[1] * CELL + 1, c: i === 0 ? '#8FE388' : '#3FA34D' }))
+    list.push({ x: this.food[0] * CELL + 1, y: this.food[1] * CELL + 1, c: '#FF5252' })
+    this.segs = list
+  },
+  turn(d) {
+    const cur = DIRS[this.dir], nxt = DIRS[d]
+    if (cur[0] + nxt[0] === 0 && cur[1] + nxt[1] === 0) return
+    this.nextDir = d
+  },
+  step() {
+    if (!this.alive) return
+    this.dir = this.nextDir
+    const head = [this.snake[0][0] + DIRS[this.dir][0], this.snake[0][1] + DIRS[this.dir][1]]
+    if (head[0] < 0 || head[0] >= W || head[1] < 0 || head[1] >= H ||
+        this.snake.some(s => s[0] === head[0] && s[1] === head[1])) {
+      this.alive = false; this.stop()
+      try { vibrator.vibrate({ mode: 'long' }) } catch (e) {}
+      this.render('撞啦！分数 ' + this.score + ' 点重开')
+      return
+    }
+    this.snake.unshift(head)
+    if (head[0] === this.food[0] && head[1] === this.food[1]) {
+      this.score += 10
+      try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+      this.putFood()
+    } else {
+      this.snake.pop()
+    }
+    this.render('分数 ' + this.score + ' · 长度 ' + this.snake.length)
+  },
+  back() { this.stop(); router.back() }
+}
+</script>

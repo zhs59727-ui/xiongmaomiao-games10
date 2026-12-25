@@ -1,0 +1,100 @@
+<template>
+  <div class="page">
+    <text class="title">扫雷</text>
+    <text class="status">{{ status }}</text>
+    <div class="board">
+      <div class="cell" for="{{ cells }}" style="left: {{ $item.x }}px; top: {{ $item.y }}px; background-color: {{ $item.bg }};" @click="tap($idx)">
+        <text class="cellT" style="color: {{ $item.fg }};">{{ $item.label }}</text>
+      </div>
+    </div>
+    <text class="hint">点开格子，数字是周围雷数</text>
+    <text class="hint2">共有 5 颗雷，别踩中哦</text>
+    <div class="btn back" @click="back"><text class="btnT">返回</text></div>
+    <div class="btn again" @click="restart"><text class="btnT">重开</text></div>
+  </div>
+</template>
+
+<style>
+.page { width: 212px; height: 520px; background-color: #0B0B18; position: relative; }
+.title { position: absolute; left: 0px; top: 30px; width: 212px; height: 36px; text-align: center; font-size: 26px; font-weight: bold; color: #FFFFFF; }
+.status { position: absolute; left: 0px; top: 70px; width: 212px; height: 26px; text-align: center; font-size: 16px; color: #FFD166; }
+.board { position: absolute; left: 11px; top: 104px; width: 190px; height: 228px; background-color: #1B1B30; border-radius: 14px; }
+.cell { position: absolute; width: 34px; height: 34px; border-radius: 8px; align-items: center; justify-content: center; }
+.cellT { font-size: 18px; font-weight: bold; }
+.hint { position: absolute; left: 0px; top: 348px; width: 212px; height: 24px; text-align: center; font-size: 15px; color: #9A9AC0; }
+.hint2 { position: absolute; left: 0px; top: 376px; width: 212px; height: 24px; text-align: center; font-size: 15px; color: #9A9AC0; }
+.btn { position: absolute; width: 88px; height: 42px; border-radius: 21px; background-color: #2A2A4A; align-items: center; justify-content: center; }
+.back { left: 11px; top: 408px; }
+.again { left: 113px; top: 408px; background-color: #FF7A59; }
+.btnT { font-size: 17px; color: #FFFFFF; }
+</style>
+
+<script>
+import router from '@system.router'
+import vibrator from '@system.vibrator'
+
+const W = 5, H = 6, MINES = 5
+const NUMC = ['#888888', '#4FC3F7', '#81C784', '#FFB74D', '#E57373', '#BA68C8', '#4DB6AC', '#FFF176', '#F06292']
+
+export default {
+  data: { cells: [], status: '', mine: [], open: [], over: false, opened: 0 },
+  onInit() { this.restart() },
+  restart() {
+    this.mine = new Array(W * H).fill(false)
+    let placed = 0
+    while (placed < MINES) {
+      const i = Math.floor(Math.random() * W * H)
+      if (!this.mine[i]) { this.mine[i] = true; placed++ }
+    }
+    this.open = new Array(W * H).fill(false)
+    this.over = false; this.opened = 0
+    this.render('小心！5 颗雷藏在下面')
+  },
+  around(i) {
+    const x = i % W, y = Math.floor(i / W), out = []
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy
+      if (nx >= 0 && nx < W && ny >= 0 && ny < H && (dx || dy)) out.push(ny * W + nx)
+    }
+    return out
+  },
+  count(i) { return this.around(i).filter(j => this.mine[j]).length },
+  render(msg) {
+    this.status = msg
+    this.cells = this.mine.map((m, i) => {
+      const isOpen = this.open[i]
+      let label = '', bg = '#3D4A8A', fg = '#FFFFFF'
+      if (isOpen && m) { label = '✹'; bg = '#D94F4F' }
+      else if (isOpen) {
+        const n = this.count(i)
+        label = n ? '' + n : ''
+        bg = '#23233C'; fg = NUMC[n]
+      } else if (this.over && m) { label = '✹'; bg = '#5A2A3A' }
+      return { label: label, bg: bg, fg: fg, x: 5 + (i % W) * 37, y: 5 + Math.floor(i / W) * 37 }
+    })
+  },
+  reveal(i) {
+    if (this.open[i]) return
+    this.open[i] = true; this.opened++
+    if (this.count(i) === 0) this.around(i).forEach(j => { if (!this.mine[j]) this.reveal(j) })
+  },
+  tap(i) {
+    if (this.over || this.open[i]) return
+    if (this.mine[i]) {
+      this.open[i] = true; this.over = true
+      try { vibrator.vibrate({ mode: 'long' }) } catch (e) {}
+      this.render('踩到雷啦！点重开再来')
+      return
+    }
+    this.reveal(i)
+    try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+    if (this.opened === W * H - MINES) {
+      this.over = true
+      this.render('全部排完，你赢啦！')
+    } else {
+      this.render('已开 ' + this.opened + ' / ' + (W * H - MINES))
+    }
+  },
+  back() { router.back() }
+}
+</script>

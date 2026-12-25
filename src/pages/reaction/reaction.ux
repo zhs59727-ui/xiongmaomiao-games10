@@ -1,0 +1,69 @@
+<template>
+  <div class="page">
+    <text class="title">反应力</text>
+    <text class="status">{{ status }}</text>
+    <div class="pad" style="background-color: {{ padColor }};" @click="tap">
+      <text class="padT">{{ padText }}</text>
+    </div>
+    <text class="hint">等方块变绿，立刻点它</text>
+    <div class="btn back" @click="back"><text class="btnT">返回</text></div>
+    <div class="btn again" @click="restart"><text class="btnT">开始</text></div>
+  </div>
+</template>
+
+<style>
+.page { width: 212px; height: 520px; background-color: #0B0B18; position: relative; }
+.title { position: absolute; left: 0px; top: 30px; width: 212px; height: 36px; text-align: center; font-size: 26px; font-weight: bold; color: #FFFFFF; }
+.status { position: absolute; left: 0px; top: 70px; width: 212px; height: 26px; text-align: center; font-size: 16px; color: #FFD166; }
+.pad { position: absolute; left: 21px; top: 112px; width: 170px; height: 220px; border-radius: 24px; align-items: center; justify-content: center; }
+.padT { font-size: 26px; font-weight: bold; color: #FFFFFF; text-align: center; width: 150px; }
+.hint { position: absolute; left: 0px; top: 352px; width: 212px; height: 24px; text-align: center; font-size: 15px; color: #9A9AC0; }
+.btn { position: absolute; width: 88px; height: 42px; border-radius: 21px; background-color: #2A2A4A; align-items: center; justify-content: center; }
+.back { left: 11px; top: 408px; }
+.again { left: 113px; top: 408px; background-color: #FF7A59; }
+.btnT { font-size: 17px; color: #FFFFFF; }
+</style>
+
+<script>
+import router from '@system.router'
+import vibrator from '@system.vibrator'
+
+export default {
+  data: { status: '点开始测反应', padColor: '#2A2A4A', padText: '准备好了吗', state: 'idle', timer: null, startAt: 0, best: 0 },
+  onDestroy() { if (this.timer) clearTimeout(this.timer) },
+  restart() {
+    if (this.timer) { clearTimeout(this.timer); this.timer = null }
+    this.state = 'wait'
+    this.padColor = '#D94F4F'
+    this.padText = '等变绿…'
+    this.status = '别急，变绿再点'
+    const self = this
+    this.timer = setTimeout(() => {
+      self.state = 'go'
+      self.padColor = '#3FA34D'
+      self.padText = '点我！'
+      self.startAt = Date.now()
+      try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+    }, 1200 + Math.random() * 2800)
+  },
+  tap() {
+    if (this.state === 'wait') {
+      if (this.timer) { clearTimeout(this.timer); this.timer = null }
+      this.state = 'idle'
+      this.padColor = '#2A2A4A'
+      this.padText = '太早啦'
+      this.status = '抢跑了，点开始重测'
+      return
+    }
+    if (this.state !== 'go') return
+    const ms = Date.now() - this.startAt
+    this.state = 'idle'
+    if (!this.best || ms < this.best) this.best = ms
+    this.padColor = '#2E8BC9'
+    this.padText = ms + ' 毫秒'
+    this.status = '最好成绩 ' + this.best + ' 毫秒'
+    try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+  },
+  back() { router.back() }
+}
+</script>

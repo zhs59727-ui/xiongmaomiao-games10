@@ -1,0 +1,99 @@
+<template>
+  <div class="page">
+    <text class="title">井字棋</text>
+    <text class="status">{{ status }}</text>
+    <div class="board">
+      <div class="cell" for="{{ cells }}" style="left: {{ $item.x }}px; top: {{ $item.y }}px;" @click="tap($idx)">
+        <text class="cellT" style="color: {{ $item.fg }};">{{ $item.label }}</text>
+      </div>
+    </div>
+    <text class="score">{{ scoreText }}</text>
+    <div class="btn back" @click="back"><text class="btnT">返回</text></div>
+    <div class="btn again" @click="restart"><text class="btnT">重开</text></div>
+  </div>
+</template>
+
+<style>
+.page { width: 212px; height: 520px; background-color: #0B0B18; position: relative; }
+.title { position: absolute; left: 0px; top: 30px; width: 212px; height: 36px; text-align: center; font-size: 26px; font-weight: bold; color: #FFFFFF; }
+.status { position: absolute; left: 0px; top: 70px; width: 212px; height: 26px; text-align: center; font-size: 16px; color: #FFD166; }
+.board { position: absolute; left: 16px; top: 106px; width: 180px; height: 180px; background-color: #1B1B30; border-radius: 14px; }
+.cell { position: absolute; width: 54px; height: 54px; border-radius: 12px; background-color: #2A2A4A; align-items: center; justify-content: center; }
+.cellT { font-size: 34px; font-weight: bold; }
+.score { position: absolute; left: 0px; top: 306px; width: 212px; height: 28px; text-align: center; font-size: 17px; color: #FFFFFF; }
+.btn { position: absolute; width: 88px; height: 42px; border-radius: 21px; background-color: #2A2A4A; align-items: center; justify-content: center; }
+.back { left: 11px; top: 408px; }
+.again { left: 113px; top: 408px; background-color: #FF7A59; }
+.btnT { font-size: 17px; color: #FFFFFF; }
+</style>
+
+<script>
+import router from '@system.router'
+import vibrator from '@system.vibrator'
+
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
+
+export default {
+  data: { cells: [], status: '', scoreText: '', board: [], over: false, myWin: 0, catWin: 0, draw: 0, timer: null },
+  onInit() { this.restart() },
+  onDestroy() { if (this.timer) clearTimeout(this.timer) },
+  restart() {
+    if (this.timer) { clearTimeout(this.timer); this.timer = null }
+    this.board = ['', '', '', '', '', '', '', '', '']
+    this.over = false
+    this.render('你先下，点格子放 ✕')
+  },
+  render(msg) {
+    this.status = msg
+    this.scoreText = '你胜 ' + this.myWin + ' · 熊喵喵胜 ' + this.catWin + ' · 平 ' + this.draw
+    this.cells = this.board.map((v, i) => ({
+      label: v,
+      fg: v === '✕' ? '#4FC3F7' : '#FF8A65',
+      x: 6 + (i % 3) * 58, y: 6 + Math.floor(i / 3) * 58
+    }))
+  },
+  winner(b) {
+    for (const L of LINES) {
+      if (b[L[0]] && b[L[0]] === b[L[1]] && b[L[1]] === b[L[2]]) return b[L[0]]
+    }
+    return b.indexOf('') < 0 ? 'draw' : ''
+  },
+  bestMove() {
+    const empty = []
+    this.board.forEach((v, i) => { if (!v) empty.push(i) })
+    for (const mark of ['○', '✕']) {
+      for (const i of empty) {
+        const b = this.board.slice(); b[i] = mark
+        if (this.winner(b) === mark) return i
+      }
+    }
+    if (!this.board[4]) return 4
+    const corners = [0, 2, 6, 8].filter(i => !this.board[i])
+    if (corners.length) return corners[Math.floor(Math.random() * corners.length)]
+    return empty[Math.floor(Math.random() * empty.length)]
+  },
+  finish(w) {
+    this.over = true
+    if (w === '✕') { this.myWin++; this.render('你赢啦！点重开再来') }
+    else if (w === '○') { this.catWin++; this.render('熊喵喵赢啦，点重开') }
+    else { this.draw++; this.render('平局！点重开再来') }
+    try { vibrator.vibrate({ mode: 'long' }) } catch (e) {}
+  },
+  tap(i) {
+    if (this.over || this.board[i]) return
+    this.board[i] = '✕'
+    try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+    let w = this.winner(this.board)
+    if (w) { this.finish(w); return }
+    this.render('熊喵喵思考中…')
+    const self = this
+    this.timer = setTimeout(() => {
+      self.board[self.bestMove()] = '○'
+      w = self.winner(self.board)
+      if (w) self.finish(w)
+      else self.render('轮到你啦')
+    }, 420)
+  },
+  back() { router.back() }
+}
+</script>

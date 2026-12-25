@@ -1,0 +1,91 @@
+<template>
+  <div class="page">
+    <text class="title">记忆翻牌</text>
+    <text class="status">{{ status }}</text>
+    <div class="board">
+      <div class="card" for="{{ cards }}" style="left: {{ $item.x }}px; top: {{ $item.y }}px; background-color: {{ $item.bg }};" @click="tap($idx)">
+        <text class="cardT">{{ $item.label }}</text>
+      </div>
+    </div>
+    <text class="hint">翻开两张相同的图案配对</text>
+    <text class="hint2">步数越少越厉害</text>
+    <div class="btn back" @click="back"><text class="btnT">返回</text></div>
+    <div class="btn again" @click="restart"><text class="btnT">重开</text></div>
+  </div>
+</template>
+
+<style>
+.page { width: 212px; height: 520px; background-color: #0B0B18; position: relative; }
+.title { position: absolute; left: 0px; top: 30px; width: 212px; height: 36px; text-align: center; font-size: 26px; font-weight: bold; color: #FFFFFF; }
+.status { position: absolute; left: 0px; top: 70px; width: 212px; height: 26px; text-align: center; font-size: 16px; color: #FFD166; }
+.board { position: absolute; left: 11px; top: 104px; width: 190px; height: 190px; background-color: #1B1B30; border-radius: 14px; }
+.card { position: absolute; width: 42px; height: 42px; border-radius: 10px; align-items: center; justify-content: center; }
+.cardT { font-size: 24px; color: #FFFFFF; }
+.hint { position: absolute; left: 0px; top: 314px; width: 212px; height: 24px; text-align: center; font-size: 15px; color: #9A9AC0; }
+.hint2 { position: absolute; left: 0px; top: 342px; width: 212px; height: 24px; text-align: center; font-size: 15px; color: #9A9AC0; }
+.btn { position: absolute; width: 88px; height: 42px; border-radius: 21px; background-color: #2A2A4A; align-items: center; justify-content: center; }
+.back { left: 11px; top: 408px; }
+.again { left: 113px; top: 408px; background-color: #FF7A59; }
+.btnT { font-size: 17px; color: #FFFFFF; }
+</style>
+
+<script>
+import router from '@system.router'
+import vibrator from '@system.vibrator'
+
+const SYMS = ['★', '♥', '♣', '♦', '●', '▲', '■', '✿']
+const COLS = ['#E8A33D', '#D94F6A', '#3FA34D', '#4FC3F7', '#B45BBF', '#FF7A59', '#2EA8A0', '#F2D13D']
+
+export default {
+  data: { cards: [], status: '', deck: [], faceUp: [], done: [], first: -1, lock: false, steps: 0, pairs: 0, timer: null },
+  onInit() { this.restart() },
+  onDestroy() { if (this.timer) clearTimeout(this.timer) },
+  restart() {
+    if (this.timer) { clearTimeout(this.timer); this.timer = null }
+    this.deck = SYMS.concat(SYMS)
+    for (let i = this.deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const t = this.deck[i]; this.deck[i] = this.deck[j]; this.deck[j] = t
+    }
+    this.faceUp = new Array(16).fill(false)
+    this.done = new Array(16).fill(false)
+    this.first = -1; this.lock = false; this.steps = 0; this.pairs = 0
+    this.render('找到 8 对相同图案')
+  },
+  render(msg) {
+    this.status = msg
+    this.cards = this.deck.map((s, i) => ({
+      label: (this.faceUp[i] || this.done[i]) ? s : '?',
+      bg: this.done[i] ? '#2E5A3A' : this.faceUp[i] ? COLS[SYMS.indexOf(s)] : '#3D3D66',
+      x: 5 + (i % 4) * 46, y: 5 + Math.floor(i / 4) * 46
+    }))
+  },
+  tap(i) {
+    if (this.lock || this.faceUp[i] || this.done[i]) return
+    this.faceUp[i] = true
+    try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+    if (this.first < 0) {
+      this.first = i
+      this.render('再翻一张')
+      return
+    }
+    this.steps++
+    const a = this.first
+    this.first = -1
+    if (this.deck[a] === this.deck[i]) {
+      this.done[a] = true; this.done[i] = true; this.pairs++
+      if (this.pairs === 8) this.render('全部配对！用了 ' + this.steps + ' 步')
+      else this.render('配对成功 ' + this.pairs + '/8 · ' + this.steps + ' 步')
+    } else {
+      this.lock = true
+      this.render('不一样，记住位置哦')
+      const self = this
+      this.timer = setTimeout(() => {
+        self.faceUp[a] = false; self.faceUp[i] = false; self.lock = false
+        self.render('已配对 ' + self.pairs + '/8 · ' + self.steps + ' 步')
+      }, 750)
+    }
+  },
+  back() { router.back() }
+}
+</script>

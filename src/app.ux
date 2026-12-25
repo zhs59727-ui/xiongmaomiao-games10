@@ -1,0 +1,10 @@
+<script>
+export default {
+  onCreate() {
+    console.log('熊喵喵游戏厅启动')
+  },
+  onDestroy() {
+    console.log('熊喵喵游戏厅退出')
+  }
+}
+</script>

@@ -1,0 +1,55 @@
+<template>
+  <div class="page">
+    <image class="logo" src="/common/icon.png"></image>
+    <text class="title">熊喵喵游戏厅</text>
+    <text class="sub">十个小游戏 · 点一个开玩</text>
+    <div class="cell" for="{{ games }}" style="left: {{ $item.x }}px; top: {{ $item.y }}px; background-color: {{ $item.c }};" @click="open($item.uri)">
+      <text class="cellIcon">{{ $item.icon }}</text>
+      <text class="cellName">{{ $item.name }}</text>
+    </div>
+    <text class="foot">小米手环10专用 · 212×520</text>
+  </div>
+</template>
+
+<style>
+.page { width: 212px; height: 520px; background-color: #0B0B18; position: relative; }
+.logo { position: absolute; left: 76px; top: 22px; width: 60px; height: 60px; border-radius: 16px; }
+.title { position: absolute; left: 0px; top: 86px; width: 212px; height: 32px; text-align: center; font-size: 23px; font-weight: bold; color: #FFFFFF; }
+.sub { position: absolute; left: 0px; top: 118px; width: 212px; height: 22px; text-align: center; font-size: 14px; color: #9A9AC0; }
+.cell { position: absolute; width: 92px; height: 54px; border-radius: 16px; flex-direction: column; align-items: center; justify-content: center; }
+.cellIcon { font-size: 19px; color: #FFFFFF; height: 24px; }
+.cellName { font-size: 15px; font-weight: bold; color: #FFFFFF; height: 21px; }
+.foot { position: absolute; left: 0px; top: 472px; width: 212px; height: 20px; text-align: center; font-size: 12px; color: #5A5A80; }
+</style>
+
+<script>
+import router from '@system.router'
+import vibrator from '@system.vibrator'
+
+const DEFS = [
+  ['2048', '▦', '#E8A33D', '/pages/g2048'],
+  ['贪吃蛇', '蛇', '#3FA34D', '/pages/snake'],
+  ['扫雷', '雷', '#5B6ABF', '/pages/mines'],
+  ['记忆翻牌', '牌', '#B45BBF', '/pages/memory'],
+  ['打地鼠', '鼠', '#C96F2E', '/pages/mole'],
+  ['反应力', '电', '#D94F4F', '/pages/reaction'],
+  ['猜数字', '猜', '#2E8BC9', '/pages/guess'],
+  ['骰子对决', '骰', '#7A5BD9', '/pages/dice'],
+  ['井字棋', '✕○', '#2EA8A0', '/pages/tictactoe'],
+  ['颜色记忆', '色', '#D94F8A', '/pages/simon']
+]
+
+export default {
+  data: {
+    games: DEFS.map((d, i) => ({
+      name: d[0], icon: d[1], c: d[2], uri: d[3],
+      x: i % 2 === 0 ? 10 : 110,
+      y: 146 + Math.floor(i / 2) * 62
+    }))
+  },
+  open(uri) {
+    try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+    router.push({ uri: uri })
+  }
+}
+</script>

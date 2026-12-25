@@ -1,0 +1,79 @@
+<template>
+  <div class="page">
+    <text class="title">骰子对决</text>
+    <text class="status">{{ status }}</text>
+    <text class="who whoA">你</text>
+    <div class="die dieA"><text class="dieT">{{ myFace }}</text></div>
+    <text class="vs">VS</text>
+    <text class="who whoB">熊喵喵</text>
+    <div class="die dieB"><text class="dieT">{{ catFace }}</text></div>
+    <text class="score">{{ scoreText }}</text>
+    <div class="roll" @click="roll"><text class="rollT">{{ rolling ? '摇…' : '摇骰子' }}</text></div>
+    <div class="btn back" @click="back"><text class="btnT">返回</text></div>
+    <div class="btn again" @click="restart"><text class="btnT">重开</text></div>
+  </div>
+</template>
+
+<style>
+.page { width: 212px; height: 520px; background-color: #0B0B18; position: relative; }
+.title { position: absolute; left: 0px; top: 30px; width: 212px; height: 36px; text-align: center; font-size: 26px; font-weight: bold; color: #FFFFFF; }
+.status { position: absolute; left: 0px; top: 70px; width: 212px; height: 26px; text-align: center; font-size: 16px; color: #FFD166; }
+.who { position: absolute; width: 80px; height: 24px; text-align: center; font-size: 16px; color: #9A9AC0; }
+.whoA { left: 16px; top: 108px; }
+.whoB { left: 116px; top: 108px; }
+.die { position: absolute; width: 76px; height: 76px; border-radius: 18px; align-items: center; justify-content: center; }
+.dieA { left: 18px; top: 138px; background-color: #FFFFFF; }
+.dieB { left: 118px; top: 138px; background-color: #FFD9A8; }
+.dieT { font-size: 52px; color: #222233; }
+.vs { position: absolute; left: 91px; top: 162px; width: 30px; height: 26px; text-align: center; font-size: 16px; font-weight: bold; color: #FF7A59; }
+.score { position: absolute; left: 0px; top: 232px; width: 212px; height: 28px; text-align: center; font-size: 19px; color: #FFFFFF; }
+.roll { position: absolute; left: 36px; top: 292px; width: 140px; height: 56px; border-radius: 28px; background-color: #7A5BD9; align-items: center; justify-content: center; }
+.rollT { font-size: 21px; font-weight: bold; color: #FFFFFF; }
+.btn { position: absolute; width: 88px; height: 42px; border-radius: 21px; background-color: #2A2A4A; align-items: center; justify-content: center; }
+.back { left: 11px; top: 408px; }
+.again { left: 113px; top: 408px; background-color: #FF7A59; }
+.btnT { font-size: 17px; color: #FFFFFF; }
+</style>
+
+<script>
+import router from '@system.router'
+import vibrator from '@system.vibrator'
+
+const FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅']
+
+export default {
+  data: { status: '谁的点数大谁赢', myFace: '⚀', catFace: '⚀', scoreText: '你 0 : 0 熊喵喵', myWin: 0, catWin: 0, rolling: false, timer: null },
+  onDestroy() { if (this.timer) clearInterval(this.timer) },
+  restart() {
+    this.myWin = 0; this.catWin = 0
+    this.myFace = '⚀'; this.catFace = '⚀'
+    this.status = '谁的点数大谁赢'
+    this.scoreText = '你 0 : 0 熊喵喵'
+  },
+  roll() {
+    if (this.rolling) return
+    this.rolling = true
+    this.status = '摇啊摇…'
+    let n = 0
+    const self = this
+    this.timer = setInterval(() => {
+      self.myFace = FACES[Math.floor(Math.random() * 6)]
+      self.catFace = FACES[Math.floor(Math.random() * 6)]
+      n++
+      if (n >= 8) {
+        clearInterval(self.timer); self.timer = null
+        self.rolling = false
+        const a = 1 + Math.floor(Math.random() * 6)
+        const b = 1 + Math.floor(Math.random() * 6)
+        self.myFace = FACES[a - 1]; self.catFace = FACES[b - 1]
+        if (a > b) { self.myWin++; self.status = a + ' 比 ' + b + '，你赢啦！' }
+        else if (b > a) { self.catWin++; self.status = a + ' 比 ' + b + '，熊喵喵赢' }
+        else self.status = '都是 ' + a + '，平局'
+        self.scoreText = '你 ' + self.myWin + ' : ' + self.catWin + ' 熊喵喵'
+        try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+      }
+    }, 90)
+  },
+  back() { router.back() }
+}
+</script>

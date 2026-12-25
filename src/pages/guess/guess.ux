@@ -1,0 +1,77 @@
+<template>
+  <div class="page">
+    <text class="title">猜数字</text>
+    <text class="status">{{ status }}</text>
+    <text class="range">{{ rangeText }}</text>
+    <text class="num">{{ guess }}</text>
+    <div class="adj adjA" @click="adj(-10)"><text class="adjT">-10</text></div>
+    <div class="adj adjB" @click="adj(-1)"><text class="adjT">-1</text></div>
+    <div class="adj adjC" @click="adj(1)"><text class="adjT">+1</text></div>
+    <div class="adj adjD" @click="adj(10)"><text class="adjT">+10</text></div>
+    <div class="confirm" @click="confirm"><text class="confirmT">就猜这个</text></div>
+    <div class="btn back" @click="back"><text class="btnT">返回</text></div>
+    <div class="btn again" @click="restart"><text class="btnT">重开</text></div>
+  </div>
+</template>
+
+<style>
+.page { width: 212px; height: 520px; background-color: #0B0B18; position: relative; }
+.title { position: absolute; left: 0px; top: 30px; width: 212px; height: 36px; text-align: center; font-size: 26px; font-weight: bold; color: #FFFFFF; }
+.status { position: absolute; left: 0px; top: 70px; width: 212px; height: 26px; text-align: center; font-size: 16px; color: #FFD166; }
+.range { position: absolute; left: 0px; top: 108px; width: 212px; height: 26px; text-align: center; font-size: 17px; color: #9A9AC0; }
+.num { position: absolute; left: 0px; top: 142px; width: 212px; height: 92px; text-align: center; font-size: 78px; font-weight: bold; color: #FFFFFF; }
+.adj { position: absolute; width: 44px; height: 48px; border-radius: 14px; background-color: #2A2A4A; align-items: center; justify-content: center; }
+.adjA { left: 8px; top: 252px; }
+.adjB { left: 58px; top: 252px; }
+.adjC { left: 108px; top: 252px; }
+.adjD { left: 158px; top: 252px; }
+.adjT { font-size: 17px; color: #FFFFFF; }
+.confirm { position: absolute; left: 36px; top: 322px; width: 140px; height: 52px; border-radius: 26px; background-color: #2E8BC9; align-items: center; justify-content: center; }
+.confirmT { font-size: 19px; font-weight: bold; color: #FFFFFF; }
+.btn { position: absolute; width: 88px; height: 42px; border-radius: 21px; background-color: #2A2A4A; align-items: center; justify-content: center; }
+.back { left: 11px; top: 408px; }
+.again { left: 113px; top: 408px; background-color: #FF7A59; }
+.btnT { font-size: 17px; color: #FFFFFF; }
+</style>
+
+<script>
+import router from '@system.router'
+import vibrator from '@system.vibrator'
+
+export default {
+  data: { status: '', rangeText: '', guess: 50, target: 0, lo: 1, hi: 100, tries: 0, over: false },
+  onInit() { this.restart() },
+  restart() {
+    this.target = 1 + Math.floor(Math.random() * 100)
+    this.lo = 1; this.hi = 100; this.guess = 50; this.tries = 0; this.over = false
+    this.status = '我想了一个 1~100 的数'
+    this.rangeText = '范围 1 ~ 100'
+  },
+  adj(d) {
+    if (this.over) return
+    this.guess = Math.max(1, Math.min(100, this.guess + d))
+    try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+  },
+  confirm() {
+    if (this.over) return
+    this.tries++
+    if (this.guess === this.target) {
+      this.over = true
+      this.status = '猜中啦！用了 ' + this.tries + ' 次'
+      this.rangeText = '答案就是 ' + this.target
+      try { vibrator.vibrate({ mode: 'long' }) } catch (e) {}
+      return
+    }
+    if (this.guess < this.target) {
+      this.lo = Math.max(this.lo, this.guess + 1)
+      this.status = '小了，再大一点'
+    } else {
+      this.hi = Math.min(this.hi, this.guess - 1)
+      this.status = '大了，再小一点'
+    }
+    this.rangeText = '范围 ' + this.lo + ' ~ ' + this.hi + ' · 第 ' + this.tries + ' 次'
+    this.guess = Math.floor((this.lo + this.hi) / 2)
+  },
+  back() { router.back() }
+}
+</script>
